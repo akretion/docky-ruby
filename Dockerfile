@@ -1,4 +1,4 @@
-FROM ruby:3.3.5
+FROM ruby:3.3.14
 
 RUN mkdir -p /workspace
 
