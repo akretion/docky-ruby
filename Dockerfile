@@ -4,22 +4,24 @@ RUN mkdir -p /workspace
 
 WORKDIR /workspace
 
-COPY install /install
-
-# Install node required by locomotive and many project
-RUN DEBIAN_FRONTEND=noninteractive \
-    && curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add - \
-    && echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list\
-    && apt-get update \
-    # TODO add mongo-tools
-    && apt-get install -y nodejs vim yarn\
-    && /install/gosu.sh \
-    && apt-get clean
+# Node.js is required by locomotive and by many projects. Yarn classic is not
+# packaged in Debian anymore, so it comes from npm.
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        gosu \
+        nodejs \
+        npm \
+        vim \
+    && npm install -g yarn@1.22.22 \
+    && npm cache clean --force \
+    && ln -s /usr/sbin/gosu /usr/local/bin/gosu \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY stack/entrypoint /usr/local/bin/entrypoint
 COPY stack/bash_aliases /stack/bash_aliases
 
-ENV LANG C.UTF-8
+ENV LANG=C.UTF-8
 ENTRYPOINT ["/usr/local/bin/entrypoint"]
 EXPOSE 3000
 EXPOSE 3333
